@@ -1,0 +1,107 @@
+# MR1-D5-W (logger Solarman MaterFrance)
+# A placer dans un package HA (ex: config/packages/mr1_d5w_mf.yaml)
+# Prerequis dans configuration.yaml :
+#   homeassistant:
+#     packages: !include_dir_named packages
+
+rest:
+  # --- Donnees compteur (refresh 3s) ---
+  - resource_template: "{% set ip = 'IP_ICI' %}http://{{ ip }}:8080/rpc/Meter.JsonData"
+    scan_interval: 3
+    timeout: 10
+    sensor:
+      - name: "MR1 Tension"
+        unique_id: mr1_voltage
+        value_template: "{{ value_json.voltage }}"
+        unit_of_measurement: "V"
+        device_class: voltage
+        state_class: measurement
+
+      - name: "MR1 Courant"
+        unique_id: mr1_current
+        value_template: "{{ value_json.current }}"
+        unit_of_measurement: "A"
+        device_class: current
+        state_class: measurement
+
+      - name: "MR1 Puissance active"
+        unique_id: mr1_active_power
+        value_template: "{{ value_json['active power'] }}"
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+
+      - name: "MR1 Puissance apparente"
+        unique_id: mr1_apparent_power
+        value_template: "{{ value_json['apparent power'] }}"
+        unit_of_measurement: "VA"
+        device_class: apparent_power
+        state_class: measurement
+
+      - name: "MR1 Puissance reactive"
+        unique_id: mr1_reactive_power
+        value_template: "{{ value_json['reactive power'] }}"
+        unit_of_measurement: "var"
+        device_class: reactive_power
+        state_class: measurement
+
+      - name: "MR1 Facteur de puissance"
+        unique_id: mr1_power_factor
+        value_template: "{{ value_json['power factor'] }}"
+        device_class: power_factor
+        state_class: measurement
+
+      - name: "MR1 Frequence"
+        unique_id: mr1_frequency
+        value_template: "{{ value_json.frequency }}"
+        unit_of_measurement: "Hz"
+        device_class: frequency
+        state_class: measurement
+
+      - name: "MR1 Energie soutiree"
+        unique_id: mr1_total_act_energy
+        value_template: "{{ value_json.total_act_energy }}"
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total_increasing
+
+      - name: "MR1 Energie injectee"
+        unique_id: mr1_total_act_ret_energy
+        value_template: "{{ value_json.total_act_ret_energy }}"
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total_increasing
+
+  # --- Infos systeme (refresh 30s) ---
+  - resource_template: "{% set ip = '172.16.60.90' %}http://{{ ip }}:8080/rpc/Sys.GetConfig"
+    scan_interval: 31
+    timeout: 10
+    sensor:
+      - name: "MR1 Firmware"
+        unique_id: mr1_fw
+        value_template: "{{ value_json.device.fw }}"
+
+      - name: "MR1 Uptime"
+        unique_id: mr1_run_time
+        value_template: "{{ value_json.device.run_time }}"
+        unit_of_measurement: "s"
+        device_class: duration
+        state_class: measurement
+
+utility_meter:
+  mr1_conso_jour:
+    source: sensor.mr1_energie_soutiree
+    name: "MR1 Conso journaliere"
+    cycle: daily
+  mr1_conso_mois:
+    source: sensor.mr1_energie_soutiree
+    name: "MR1 Conso mensuelle"
+    cycle: monthly
+  mr1_inject_jour:
+    source: sensor.mr1_energie_injectee
+    name: "MR1 Injection journaliere"
+    cycle: daily
+  mr1_inject_mois:
+    source: sensor.mr1_energie_injectee
+    name: "MR1 Injection mensuelle"
+    cycle: monthly
